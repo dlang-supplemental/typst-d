@@ -1,0 +1,18 @@
+= typst-d
+:toc:
+
+D bindings, C-ABI bridge, and crash-isolated worker engine for link:https://typst.app[Typst] `0.15.1` (`0.1.0+typst.0.15`).
+
+See link:README.md[README.md] for the DUB registry listing and quick start, and link:CHANGELOG.adoc[CHANGELOG.adoc] for release notes.
+
+== Build & Test
+
+[source,bash]
+----
+cargo test --manifest-path typst_bridge/Cargo.toml
+dub test --compiler=ldc2
+----
+
+== License
+
+MIT — see link:LICENSE[LICENSE].

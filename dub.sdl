@@ -1,0 +1,42 @@
+name "typst-d"
+description "D bindings, C-ABI bridge, and crash-isolated worker engine for Typst 0.15"
+authors "dlang-supplemental contributors"
+copyright "Copyright © 2026, dlang-supplemental"
+license "MIT"
+homepage "https://github.com/dlang-supplemental/typst-d"
+documentationURL "https://docs.dlang-supplemental.org/typst-d/"
+version "0.1.0"
+
+dependency "tgc" version="~>0.2.0"
+
+targetType "library"
+targetName "typst_d"
+importPaths "source"
+sourcePaths "source"
+stringImportPaths "."
+
+// Build the Rust bridge (staticlib + typst-worker binary) before compiling D code.
+preBuildCommands `powershell -NoProfile -NonInteractive -WindowStyle Hidden -Command "Set-Location '${PACKAGE_DIR}/typst_bridge'; cargo build --release"` platform="windows"
+preBuildCommands "cargo build --release --manifest-path \"${PACKAGE_DIR}/typst_bridge/Cargo.toml\"" platform="posix"
+
+// Windows: link staticlib + Win32 system deps Rust std / typst-kit need.
+lflags "/LIBPATH:${PACKAGE_DIR}/typst_bridge/target/release" platform="windows"
+libs "typst_bridge" platform="windows"
+libs "advapi32" "userenv" "ws2_32" "bcrypt" "ntdll" "user32" "gdi32" "synchronization" "shell32" "ole32" "crypt32" "propsys" platform="windows"
+
+// LDC multilib defaults to x64 even on windows-11-arm runners; force ARM64.
+dflags "-mtriple=aarch64-pc-windows-msvc" platform="windows-aarch64"
+
+// Posix: link static archive explicitly so tests don't depend on LD_LIBRARY_PATH.
+lflags "${PACKAGE_DIR}/typst_bridge/target/release/libtypst_bridge.a" platform="posix"
+libs "pthread" "dl" "m" platform="posix"
+lflags "-framework" "Security" "-framework" "CoreFoundation" "-framework" "CoreText" platform="osx"
+
+configuration "library" {
+    targetType "library"
+}
+
+configuration "unittest" {
+    targetType "library"
+    versions "Tgc_default"
+}

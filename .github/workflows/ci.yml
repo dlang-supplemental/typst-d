@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ${{ matrix.artifact }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            artifact: linux-x86_64
+          - os: ubuntu-24.04-arm
+            artifact: linux-aarch64
+          - os: windows-latest
+            artifact: windows-x86_64
+          - os: windows-11-arm
+            artifact: windows-aarch64
+            dub_arch: aarch64
+          - os: macos-15
+            artifact: macos-aarch64
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: typst_bridge
+
+      - uses: dlang-community/setup-dlang@v2
+        with:
+          compiler: ldc-latest
+
+      - name: Rust bridge tests
+        run: cargo test --manifest-path typst_bridge/Cargo.toml
+
+      - name: Build + test (Windows ARM64)
+        if: matrix.dub_arch == 'aarch64' && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $vswhere = @(
+            "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe",
+            "$env:ProgramFiles\Microsoft Visual Studio\Installer\vswhere.exe"
+          ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $vswhere) { throw 'vswhere.exe not found' }
+          $vsdev = & $vswhere -latest -products * -find '**/VsDevCmd.bat' | Select-Object -First 1
+          if (-not $vsdev) { throw 'VsDevCmd.bat not found' }
+          $bat = @"
+          call "$vsdev" -arch=arm64 -host_arch=amd64
+          if errorlevel 1 exit /b 1
+          dub build --compiler=ldc2 --arch=aarch64
+          if errorlevel 1 exit /b 1
+          dub test --compiler=ldc2 --arch=aarch64
+          "@
+          $p = Join-Path $env:RUNNER_TEMP 'typst-d-arm64.cmd'
+          [IO.File]::WriteAllText($p, $bat.Trim(), [System.Text.UTF8Encoding]::new($false))
+          cmd /c $p
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build + test
+        if: matrix.dub_arch != 'aarch64' || runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -n "${{ matrix.dub_arch }}" ]]; then
+            dub build --compiler=ldc2 --arch="${{ matrix.dub_arch }}"
+            dub test --compiler=ldc2 --arch="${{ matrix.dub_arch }}"
+          else
+            dub build --compiler=ldc2
+            dub test --compiler=ldc2
+          fi

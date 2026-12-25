@@ -1,0 +1,16 @@
+.dub/
+.dub/**
+target/
+typst_bridge/target/
+*.exe
+*.dll
+*.so
+*.dylib
+*.a
+*.lib
+*.pdb
+*.obj
+*.o
+*.res
+dub.selections.json
+!typst_bridge/Cargo.lock

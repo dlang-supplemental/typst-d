@@ -1,0 +1,7 @@
+= Changelog
+
+== 0.1.0+typst.0.15 (2026-12-25)
+
+* Initial release wrapping Typst `0.15.1` via a panic-safe Rust C-ABI bridge (`typst_bridge`) and crash-isolated `typst-worker` JSON-RPC daemon (`--watch-pid`).
+* Supports in-memory overlays, optional VFS callbacks for multi-file `#include`/`#image` compilation, unpremultiplied RGBA8 page rendering, SVG rendering, and native PDF export.
+* Adds spatial glyph-to-span hit-testing (`hitTest`), cursor-to-page jump (`jumpFromCursor`), syntax-safe span patching with automatic rollback (`patchSpan`), official `codex::SYM` catalog export, deterministic LaTeX-to-Typst math conversion, and `@nogc`-friendly Typst syntax tokenizer (`typst.lexer`).
